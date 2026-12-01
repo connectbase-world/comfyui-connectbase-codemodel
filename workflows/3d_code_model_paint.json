@@ -1,0 +1,212 @@
+{
+ "1": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "2": {
+  "class_type": "QwenImage21Cache",
+  "inputs": {
+   "device": "auto",
+   "dtype": "default",
+   "model": [
+    "1",
+    0
+   ]
+  }
+ },
+ "3": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+   "device": "default",
+   "type": "qwen_image"
+  }
+ },
+ "4": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+  }
+ },
+ "10": {
+  "class_type": "RandomNoise",
+  "inputs": {
+   "noise_seed": 0
+  }
+ },
+ "11": {
+  "class_type": "KSamplerSelect",
+  "inputs": {
+   "sampler_name": "euler"
+  }
+ },
+ "12": {
+  "class_type": "ManualSigmas",
+  "inputs": {
+   "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+  }
+ },
+ "8": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "14",
+    0
+   ],
+   "vae": [
+    "4",
+    0
+   ]
+  }
+ },
+ "13": {
+  "class_type": "CFGGuider",
+  "inputs": {
+   "cfg": 1,
+   "model": [
+    "2",
+    0
+   ],
+   "negative": [
+    "6",
+    1
+   ],
+   "positive": [
+    "6",
+    0
+   ]
+  }
+ },
+ "14": {
+  "class_type": "SamplerCustomAdvanced",
+  "inputs": {
+   "guider": [
+    "13",
+    0
+   ],
+   "latent_image": [
+    "6",
+    2
+   ],
+   "noise": [
+    "10",
+    0
+   ],
+   "sampler": [
+    "11",
+    0
+   ],
+   "sigmas": [
+    "12",
+    0
+   ]
+  }
+ },
+ "REF": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "input.png"
+  },
+  "_meta": {
+   "title": "LoadImage"
+  }
+ },
+ "CM": {
+  "class_type": "CBCodeModelBuild",
+  "inputs": {
+   "description": "a wooden kitchen sink cabinet",
+   "paint_detail": "material-appropriate surface detail, wood grain on wood, brushed metal on metal",
+   "max_tries": 3,
+   "uv_size": 2048,
+   "code": "",
+   "skill": "connectbase-3d-prop-modeling",
+   "reference": [
+    "REF",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "CBCodeModelBuild"
+  }
+ },
+ "6": {
+  "class_type": "TextEncodeQwenImage21",
+  "inputs": {
+   "clip": [
+    "3",
+    0
+   ],
+   "images.image_1": [
+    "CM",
+    0
+   ],
+   "images.image_2": [
+    "CM",
+    1
+   ],
+   "images.image_3": [
+    "REF",
+    0
+   ],
+   "negative_prompt": "text, letters, labels, grid lines, outlines, blurry, photo of an object, 3d render, perspective, shadows across the sheet",
+   "prompt": [
+    "CM",
+    2
+   ],
+   "resolution": 2048,
+   "vae": [
+    "4",
+    0
+   ]
+  }
+ },
+ "SHEET": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "3d/codemodel_sheet",
+   "images": [
+    "8",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "SaveImage"
+  }
+ },
+ "AP": {
+  "class_type": "CBCodeModelApply",
+  "inputs": {
+   "job": [
+    "CM",
+    3
+   ],
+   "painted_sheet": [
+    "8",
+    0
+   ],
+   "seam_fill": 2
+  },
+  "_meta": {
+   "title": "CBCodeModelApply"
+  }
+ },
+ "SAVE": {
+  "class_type": "Save3DAdvanced",
+  "inputs": {
+   "model_3d": [
+    "AP",
+    0
+   ],
+   "filename_prefix": "3d/codemodel",
+   "viewport_state": {},
+   "width": 1024,
+   "height": 1024
+  },
+  "_meta": {
+   "title": "Save3DAdvanced"
+  }
+ }
+}

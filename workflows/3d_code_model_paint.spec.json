@@ -1,0 +1,52 @@
+{
+  "name": "코드로 3D 소품 만들기 (Blender + Qwen-Image 색칠)",
+  "kind": "other",
+  "description": "이 컴퓨터의 Blender 로 게임 소품 3D(저폴리 500~6000면)를 만들고 Qwen-Image 로 UV 텍스처를 칠한다 (1~3분). 가구, 가전, 건물, 차량, 무기, 바리케이드 같은 딱딱한 소품용. code 에 모델링 코드를 넣으면 그대로 돌린다: 먼저 load_skill('connectbase-3d-prop-modeling') 로 규칙을 읽고 그 kit(mat, profile, lathe, box, cyl, sphere, tube, from_pydata, blob, seg, math, random)로 쓴다. 오류면 고쳐 다시 실행. code 를 비우면 앱 AI 가 그 스킬로 쓴다. description 은 물건, 크기, 부품, 재질(영어). image 는 색, 그림체 참고(선택).",
+  "inputs": [
+    {
+      "key": "description",
+      "node_id": "CM",
+      "field": "description",
+      "label": "만들 물건 설명 (영어 권장: 무엇, 크기, 부품, 재질)"
+    },
+    {
+      "key": "code",
+      "node_id": "CM",
+      "field": "code",
+      "optional": true,
+      "default": "",
+      "label": "모델링 코드 (선택, 스킬을 읽고 쓴 python. 비우면 앱 AI 가 씀)"
+    },
+    {
+      "key": "image",
+      "node_id": "REF",
+      "field": "image",
+      "type": "image",
+      "label": "참고 그림 (선택, 색과 그림체)",
+      "optional": true
+    },
+    {
+      "key": "paint_detail",
+      "node_id": "CM",
+      "field": "paint_detail",
+      "optional": true,
+      "default": "material-appropriate surface detail, wood grain on wood, brushed metal on metal",
+      "label": "질감 지시 (선택)"
+    },
+    {
+      "key": "seed",
+      "node_id": "10",
+      "field": "noise_seed",
+      "optional": true,
+      "label": "색칠 시드 (바꾸면 다른 색칠)"
+    },
+    {
+      "key": "max_tries",
+      "node_id": "CM",
+      "field": "max_tries",
+      "optional": true,
+      "default": 3,
+      "label": "AI 코드 오류 시 다시 쓰는 횟수"
+    }
+  ]
+}

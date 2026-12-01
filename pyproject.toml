@@ -1,0 +1,13 @@
+[project]
+name = "comfyui-connectbase-codemodel"
+description = "AI writes Blender modeling code for game props (ConnectBase skill), your local Blender builds it, ComfyUI paints the UV sheet and saves a GLB."
+version = "0.1.0"
+license = { file = "LICENSE" }
+dependencies = ["numpy", "pillow", "scipy", "trimesh"]
+
+[project.urls]
+Repository = "https://github.com/connectbase-world/comfyui-connectbase-codemodel"
+
+[tool.comfy]
+PublisherId = "connectbase"
+DisplayName = "ConnectBase Code Model (Blender)"
