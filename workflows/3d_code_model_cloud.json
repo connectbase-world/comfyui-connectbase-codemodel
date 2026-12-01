@@ -1,0 +1,88 @@
+{
+ "REF": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "input.png"
+  },
+  "_meta": {
+   "title": "LoadImage"
+  }
+ },
+ "CM": {
+  "class_type": "CBCodeModelBuild",
+  "inputs": {
+   "description": "a wooden kitchen sink cabinet",
+   "paint_detail": "material-appropriate surface detail, wood grain on wood, brushed metal on metal",
+   "max_tries": 3,
+   "uv_size": 2048,
+   "code": "",
+   "skill": "connectbase-3d-prop-modeling",
+   "reference": [
+    "REF",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "CBCodeModelBuild"
+  }
+ },
+ "AP": {
+  "class_type": "CBCodeModelApply",
+  "inputs": {
+   "job": [
+    "CM",
+    3
+   ],
+   "painted_sheet": [
+    "PAINT",
+    0
+   ],
+   "seam_fill": 2
+  },
+  "_meta": {
+   "title": "CBCodeModelApply"
+  }
+ },
+ "SAVE": {
+  "class_type": "Save3DAdvanced",
+  "inputs": {
+   "model_3d": [
+    "AP",
+    0
+   ],
+   "filename_prefix": "3d/codemodel",
+   "viewport_state": {},
+   "width": 1024,
+   "height": 1024
+  },
+  "_meta": {
+   "title": "Save3DAdvanced"
+  }
+ },
+ "PAINT": {
+  "class_type": "CBPaintSheetConnectBase",
+  "inputs": {
+   "uv_layout": [
+    "CM",
+    0
+   ],
+   "edge_guide": [
+    "CM",
+    1
+   ],
+   "paint_prompt": [
+    "CM",
+    2
+   ],
+   "provider": "",
+   "model": "",
+   "reference": [
+    "REF",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "CBPaintSheetConnectBase"
+  }
+ }
+}

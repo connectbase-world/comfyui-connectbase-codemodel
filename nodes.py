@@ -5,7 +5,9 @@
      (코드를 이미 받았으면 그대로 쓴다. ConnectBase 어시스턴트는 스킬을 읽고 code 칸에 직접 넣는다.)
      이 컴퓨터의 Blender 가 코드를 돌려 메시, UV 재질 색 지도(layout), 모서리 안내(edges), 색칠 지시문을 낸다.
      Blender 오류면 오류를 AI 에게 돌려줘 다시 쓰게 한다.
-  2. (선택) 그래프 안의 그림 모델(Qwen-Image 2.1 등)이 layout, edges 로 UV 시트를 색칠한다.
+  2. (선택) 색칠. 어떤 그림 모델이든 layout, edges, 색칠 지시문을 받아 같은 크기 시트를 내면 된다:
+     - CBPaintSheetConnectBase: ConnectBase 앱에 등록한 그림 모델 (Gemini 이미지, OpenRouter 이미지 모델 등, 내 GPU 불필요)
+     - ComfyUI 안의 로컬 모델 (Qwen-Image 2.1 등)
      색칠을 건너뛰려면 layout 을 그대로 CBCodeModelApply 에 넣는다 (재질 단색).
   3. CBCodeModelApply: 칠한 시트를 UV 섬에 맞춰 입히고(이음새 메움, 노멀 맵) GLB 로 내보낸다.
 
@@ -13,6 +15,7 @@ AI 호출: ConnectBase 공개 AI API (POST {url}/v1/public/ai/chat, 헤더 X-Pub
 설정: 이 폴더의 connectbase_codemodel.json ({"url": "https://api.connectbase.world", "public_key": "cb_pk_...", "blender": "..."})
 또는 환경변수 CONNECTBASE_AI_URL, CONNECTBASE_AI_KEY, BLENDER_BIN.
 """
+import base64
 import io
 import json
 import os
@@ -152,6 +155,80 @@ class CBCodeModelBuild:
         raise RuntimeError(f"AI 모델링 코드가 {max_tries}번 모두 실패했습니다. 마지막 오류: {last_err[:800]}")
 
 
+def _data_uri(img_tensor):
+    arr = (img_tensor[0].cpu().numpy() * 255).clip(0, 255).astype(np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def _generic_prompt(prompt):
+    # Qwen-Image 식 <imageN> 표시를 어느 모델이나 알아듣는 말로 바꾼다
+    names = {"<image1>": "the first image", "<image2>": "the second image", "<image3>": "the third image"}
+    for k, v in names.items():
+        prompt = prompt.replace(k, v)
+    return prompt[:1].upper() + prompt[1:] + " Return one edited image with exactly the same size and layout as the first image."
+
+
+class CBPaintSheetConnectBase:
+    CATEGORY = "3d/modeling"
+    FUNCTION = "run"
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("painted_sheet",)
+    DESCRIPTION = ("ConnectBase 앱에 등록한 그림 모델(Gemini 이미지, OpenRouter 의 이미지 모델 등)로 UV 시트를 칠한다. "
+                   "내 GPU 가 없어도 된다. provider, model 은 콘솔 > 설정 > AI 에 등록한 것만 쓸 수 있다.")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "uv_layout": ("IMAGE",),
+            "edge_guide": ("IMAGE",),
+            "paint_prompt": ("STRING", {"forceInput": True}),
+            "provider": ("STRING", {"default": "", "tooltip": "앱에 등록한 공급자 (gemini, openai_compatible 등). 비우면 앱 기본 공급자"}),
+            "model": ("STRING", {"default": "", "tooltip": "그림을 내는 모델 이름 (예: gemini-2.5-flash-image). 비우면 그 공급자의 설정 모델"}),
+        }, "optional": {
+            "reference": ("IMAGE", {"tooltip": "색, 그림체 참고 그림 (모델링 노드에 넣은 것과 같게)"}),
+        }}
+
+    def run(self, uv_layout, edge_guide, paint_prompt, provider="", model="", reference=None):
+        url, key = _ai_config()
+        if not key:
+            raise RuntimeError("ConnectBase 공개 키가 없습니다 (connectbase_codemodel.json 의 public_key).")
+        parts = [{"type": "text", "text": _generic_prompt(paint_prompt)},
+                 {"type": "image_url", "image_url": {"url": _data_uri(uv_layout)}},
+                 {"type": "image_url", "image_url": {"url": _data_uri(edge_guide)}}]
+        if reference is not None:
+            parts.append({"type": "image_url", "image_url": {"url": _data_uri(reference)}})
+        payload = {"messages": [{"role": "user", "content": parts}], "timeoutSeconds": 300}
+        if provider.strip():
+            payload["provider"] = provider.strip()
+        if model.strip():
+            payload["model"] = model.strip()
+        req = urllib.request.Request(f"{url}/v1/public/ai/chat", data=json.dumps(payload).encode(),
+                                     headers={"Content-Type": "application/json", "X-Public-Key": key})
+        try:
+            with urllib.request.urlopen(req, timeout=330) as r:
+                out = json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"ConnectBase 그림 모델 호출 실패 ({e.code}): {e.read()[:500].decode(errors='replace')}") from e
+        images = out.get("images") or []
+        if not images:
+            raise RuntimeError(f"모델({out.get('provider', '')} {out.get('model', '')})이 그림을 돌려주지 않았습니다. 그림을 내는 모델"
+                               "(Gemini 이미지 모델, OpenRouter 의 이미지 출력 모델 등)을 앱에 등록하고 provider, model 에 적어 주세요. "
+                               "로컬 GPU 가 있으면 Qwen-Image 워크플로를, 칠하지 않으려면 단색 워크플로를 쓰세요.")
+        src = images[0].get("url", "")
+        if src.startswith("data:"):
+            raw = base64.b64decode(src.split(",", 1)[1])
+        else:
+            with urllib.request.urlopen(src, timeout=120) as r:
+                raw = r.read()
+        im = Image.open(io.BytesIO(raw)).convert("RGB")
+        h, w = uv_layout.shape[1], uv_layout.shape[2]
+        if im.size != (w, h):  # 모델이 크기를 바꿔 내면 시트 크기로 맞춘다 (위치는 비율로 유지)
+            im = im.resize((w, h), Image.LANCZOS)
+        return (torch.from_numpy(np.asarray(im).astype(np.float32) / 255.0)[None],)
+
+
 class CBCodeModelApply:
     CATEGORY = "3d/modeling"
     FUNCTION = "run"
@@ -175,6 +252,8 @@ class CBCodeModelApply:
         return (File3D(io.BytesIO(runner.apply(job, buf.getvalue(), int(seam_fill))), "glb"),)
 
 
-NODE_CLASS_MAPPINGS = {"CBCodeModelBuild": CBCodeModelBuild, "CBCodeModelApply": CBCodeModelApply}
+NODE_CLASS_MAPPINGS = {"CBCodeModelBuild": CBCodeModelBuild, "CBPaintSheetConnectBase": CBPaintSheetConnectBase,
+                       "CBCodeModelApply": CBCodeModelApply}
 NODE_DISPLAY_NAME_MAPPINGS = {"CBCodeModelBuild": "코드로 3D 모델링 (ConnectBase AI → Blender)",
+                              "CBPaintSheetConnectBase": "UV 시트 색칠 (ConnectBase 등록 그림 모델)",
                               "CBCodeModelApply": "코드 모델에 색칠 입히기 (GLB)"}
