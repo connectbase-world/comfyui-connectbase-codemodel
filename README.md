@@ -2,7 +2,7 @@
 
 AI 가 게임 소품(가구, 가전, 건물, 차량, 무기 등)의 **Blender 모델링 코드**를 쓰고, **내 컴퓨터의 Blender** 가 그 코드로 3D 를 만든 뒤,
 ComfyUI 가 UV 시트를 칠해 **GLB** 로 저장하는 ComfyUI 노드 묶음입니다.
-[ConnectBase](https://connectbase.world) 스킬 카탈로그의 **"코드로 게임 소품 모델링 (Blender)"** 스킬과 함께 씁니다.
+모델링 요령(스킬)은 이 묶음의 `skills/connectbase-3d-prop-modeling/SKILL.md` 에 들어 있습니다. 설치가 필요한 스킬이라 [ConnectBase](https://connectbase.world) 카탈로그가 아니라 여기 둡니다.
 
 ```
 설명("나무 바 의자, 0.75 m") ─▶ ConnectBase AI (스킬로 kit 코드 작성)
@@ -18,7 +18,7 @@ ComfyUI 가 UV 시트를 칠해 **GLB** 로 저장하는 ComfyUI 노드 묶음�
 |---|---|
 | ComfyUI | 최근 판 (v0.46 에서 시험). `Save3DAdvanced` 노드가 있어야 합니다 |
 | Blender | 4.2 이상 (5.0.1 에서 시험). GPU 없어도 됩니다 |
-| ConnectBase 앱 | 공개 키(`cb_pk_...`), **AI 키 등록**(설정 > AI), 스킬 카탈로그에서 "코드로 게임 소품 모델링 (Blender)" 추가 |
+| ConnectBase 앱 | 공개 키(`cb_pk_...`), **AI 키 등록**(설정 > AI) |
 | 색칠 (선택) | 앱에 등록한 그림 모델, 또는 내 GPU 의 그림 편집 모델 (아래 "색칠" 참고) |
 
 ## 설치
@@ -67,13 +67,15 @@ ComfyUI 에서 바로 써 보려면 그래프를 불러와 `description` 을 바
 2. 같은 화면에서 워크플로를 추가합니다: `workflows/3d_code_model_flat.json`(또는 `_cloud`, `_paint`) 내용을 붙여 넣고,
    빈칸은 `.spec.json` 과 같게 둡니다 (최소 `description` = 노드 `CM` 의 `description`, `code` = 노드 `CM` 의 `code`, 비워도 됨).
    이름과 설명도 `.spec.json` 의 `name`, `description` 을 쓰면 어시스턴트가 언제 쓸지 압니다.
-3. 어시스턴트에게 "나무 책장 3D 소품 만들어줘" 라고 하면, 스킬을 읽고 코드를 써서 이 워크플로를 실행합니다.
-   결과 GLB 는 앱의 파일 스토리지에 들어갑니다.
+3. 어시스턴트에게 "나무 책장 3D 소품 만들어줘" 라고 하면 이 워크플로를 실행합니다. `code` 를 비우면 노드가 이 묶음의
+   스킬로 앱 AI 에게 코드를 받습니다. 결과 GLB 는 앱의 파일 스토리지에 들어갑니다.
+4. (선택) 어시스턴트가 스킬을 직접 읽고 코드를 쓰게 하려면 같은 PC 에서 로컬 실행기로 이 묶음의 스킬을 설치합니다:
+   `npx connectbase-client local --add connectbase-world/comfyui-connectbase-codemodel`
 
 ## 노드
 
 - **코드로 3D 모델링 (ConnectBase AI → Blender)** `CBCodeModelBuild`
-  `code` 칸이 비면 앱 AI 가 스킬(`skill`, 기본 `connectbase-3d-prop-modeling`)을 읽고 코드를 씁니다. Blender 오류가 나면
+  `code` 칸이 비면 앱 AI 가 이 묶음의 스킬(또는 `skill` 칸에 적은 앱 스킬)을 받아 코드를 씁니다. Blender 오류가 나면
   오류(코드 기준 줄 번호)를 AI 에게 돌려줘 `max_tries` 번까지 다시 쓰게 합니다. 출력: UV 재질 색 지도, 모서리 안내, 색칠 지시문, 작업 ID, 코드.
 - **UV 시트 색칠 (ConnectBase 등록 그림 모델)** `CBPaintSheetConnectBase`
   색 지도, 모서리 안내, (참고 그림), 지시문을 앱에 등록한 그림 모델로 보내 칠한 시트를 받습니다. 크기가 다르게 오면 시트 크기로 맞춥니다.

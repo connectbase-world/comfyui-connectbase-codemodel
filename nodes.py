@@ -1,8 +1,8 @@
 """코드로 3D 소품 만들기 (ConnectBase AI 가 모델링 코드 → 이 컴퓨터의 Blender → UV 색 지도 → 색칠 → GLB).
 
 흐름:
-  1. CBCodeModelBuild: ConnectBase 앱의 AI 가 앱 스킬 connectbase-3d-prop-modeling 을 읽고 kit 코드를 쓴다.
-     (코드를 이미 받았으면 그대로 쓴다. ConnectBase 어시스턴트는 스킬을 읽고 code 칸에 직접 넣는다.)
+  1. CBCodeModelBuild: ConnectBase 앱의 AI 가 이 묶음의 스킬(skills/connectbase-3d-prop-modeling)을 받아 kit 코드를 쓴다.
+     (코드를 이미 받았으면 그대로 쓴다. ConnectBase 어시스턴트는 로컬 실행기의 read_skill 로 스킬을 읽고 code 칸에 직접 넣는다.)
      이 컴퓨터의 Blender 가 코드를 돌려 메시, UV 재질 색 지도(layout), 모서리 안내(edges), 색칠 지시문을 낸다.
      Blender 오류면 오류를 AI 에게 돌려줘 다시 쓰게 한다.
   2. (선택) 색칠. 어떤 그림 모델이든 layout, edges, 색칠 지시문을 받아 같은 크기 시트를 내면 된다:
@@ -31,7 +31,15 @@ from comfy_api.latest._util import File3D
 
 from . import runner
 
-SKILL = "connectbase-3d-prop-modeling"   # ConnectBase 스킬 카탈로그 "코드로 게임 소품 모델링 (Blender)"
+# 모델링 요령은 이 묶음의 skills/connectbase-3d-prop-modeling/SKILL.md 다 (설치가 필요한 스킬이라 ConnectBase 카탈로그가 아니라
+# 이 묶음에 들어 있다). 노드가 AI 요청에 직접 붙인다. skill 칸에 앱 스킬 slug 를 넣으면 그 앱 스킬을 대신 쓴다.
+SKILL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "skills", "connectbase-3d-prop-modeling", "SKILL.md")
+
+
+def _bundled_skill():
+    with open(SKILL_FILE, encoding="utf-8") as f:
+        text = f.read()
+    return re.sub(r"^---\n.*?\n---\n", "", text, count=1, flags=re.S).strip()
 SYSTEM = "Write the Blender build code for the requested game prop with the modeling kit. Reply with one python code block only."
 
 
@@ -51,6 +59,8 @@ def _chat(messages, skill, max_tokens=24000):
     payload = {"messages": messages, "maxTokens": max_tokens, "temperature": 0.4, "timeoutSeconds": 600}
     if skill:
         payload["skills"] = [skill]  # 앱 스킬 본문을 서버가 붙인다 (콘솔 > AI 도구 > 스킬)
+    else:
+        payload["messages"] = [{"role": "system", "content": _bundled_skill()}] + messages
     req = urllib.request.Request(f"{url}/v1/public/ai/chat", data=json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json", "X-Public-Key": key})
     try:
@@ -59,8 +69,7 @@ def _chat(messages, skill, max_tokens=24000):
     except urllib.error.HTTPError as e:
         msg = e.read()[:500].decode(errors="replace")
         if "skill_not_found" in msg:
-            raise RuntimeError(f"앱에 스킬 '{skill}' 이 없습니다. ConnectBase 콘솔 > AI 도구 > 스킬 > 스킬 카탈로그에서 "
-                               "'코드로 게임 소품 모델링 (Blender)' 를 추가해 주세요.") from e
+            raise RuntimeError(f"앱에 스킬 '{skill}' 이 없습니다. skill 칸을 비우면 이 묶음에 든 모델링 요령을 씁니다.") from e
         raise RuntimeError(f"ConnectBase AI 호출 실패 ({e.code}): {msg}") from e
     return (out.get("content") or ""), (out.get("finishReason") or "")
 
@@ -121,10 +130,10 @@ class CBCodeModelBuild:
             "reference": ("IMAGE", {"tooltip": "색칠 참고 그림. 없으면 재질 이름대로 칠한다"}),
             "code": ("STRING", {"multiline": True, "default": "",
                                 "tooltip": "모델링 코드(이미 쓴 코드). 비우면 앱의 AI 가 스킬을 읽고 쓴다"}),
-            "skill": ("STRING", {"default": SKILL, "tooltip": "모델링 요령으로 쓸 앱 스킬 slug (콘솔 > AI 도구 > 스킬)"}),
+            "skill": ("STRING", {"default": "", "tooltip": "비우면 이 묶음의 모델링 요령(skills/connectbase-3d-prop-modeling)을 쓴다. 앱 스킬 slug 를 넣으면 그 앱 스킬을 쓴다"}),
         }}
 
-    def run(self, description, paint_detail, max_tries, uv_size, reference=None, code="", skill=SKILL):
+    def run(self, description, paint_detail, max_tries, uv_size, reference=None, code="", skill=""):
         has_ref = reference is not None
         given = _extract_code(code) if (code or "").strip() else ""
         if given:  # 호출한 쪽(ConnectBase 어시스턴트 등)이 쓴 코드를 그대로 돌린다. 오류는 그쪽이 고쳐서 다시 부른다.

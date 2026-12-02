@@ -1,7 +1,7 @@
 {
   "name": "코드로 3D 소품 만들기 (Blender + 앱 그림 모델 색칠)",
   "kind": "other",
-  "description": "이 컴퓨터의 Blender 로 게임 소품 3D(저폴리 500~6000면)를 만들고, 앱에 등록한 그림 모델(Gemini 이미지 등)로 UV 텍스처를 칠한다 (GPU 불필요). 가구, 가전, 건물, 차량, 무기 같은 딱딱한 소품용. code 에 모델링 코드를 넣으면 그대로 돌린다: 먼저 load_skill('connectbase-3d-prop-modeling') 로 규칙을 읽고 그 kit 로 쓴다. 오류면 고쳐 다시 실행. code 를 비우면 앱 AI 가 그 스킬로 쓴다. description 은 물건, 크기, 부품, 재질(영어). image 는 색, 그림체 참고(선택). paint_model 은 앱에 등록한 그림 모델 이름.",
+  "description": "이 컴퓨터의 Blender 로 게임 소품 3D(저폴리 500~6000면)를 만들고, 앱에 등록한 그림 모델(Gemini 이미지 등)로 UV 텍스처를 칠한다 (GPU 불필요). 가구, 가전, 건물, 차량, 무기 같은 딱딱한 소품용. code 에 모델링 코드를 넣으면 그대로 돌린다: 먼저 read_skill('connectbase-3d-prop-modeling')(로컬 실행기에 이 묶음을 --add 해 둔 경우) 로 규칙을 읽고 그 kit 로 쓴다. 오류면 고쳐 다시 실행. code 를 비우면 앱 AI 가 그 스킬로 쓴다. description 은 물건, 크기, 부품, 재질(영어). image 는 색, 그림체 참고(선택). paint_model 은 앱에 등록한 그림 모델 이름.",
   "inputs": [
     {
       "key": "description",
